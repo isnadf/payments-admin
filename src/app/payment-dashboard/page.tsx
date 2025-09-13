@@ -31,8 +31,8 @@ export default function PaymentDashboard() {
   const [filters, setFilters] = useState({
     page: 1,
     limit: 20,
-    status: '',
-    paymentMethod: ''
+    status: 'all',
+    paymentMethod: 'all'
   });
 
   // Fetch payments and stats
@@ -51,8 +51,8 @@ export default function PaymentDashboard() {
         fetchPayments({
           page: filters.page,
           limit: filters.limit,
-          status: filters.status || undefined,
-          paymentMethod: filters.paymentMethod || undefined
+          status: filters.status && filters.status !== 'all' ? filters.status : undefined,
+          paymentMethod: filters.paymentMethod && filters.paymentMethod !== 'all' ? filters.paymentMethod : undefined
         }),
         fetchPaymentStats()
       ]);
@@ -229,7 +229,7 @@ export default function PaymentDashboard() {
                   <SelectValue placeholder="All statuses" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All statuses</SelectItem>
+                  <SelectItem value="all">All statuses</SelectItem>
                   <SelectItem value="success">Success</SelectItem>
                   <SelectItem value="failed">Failed</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
@@ -248,7 +248,7 @@ export default function PaymentDashboard() {
                   <SelectValue placeholder="All methods" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All methods</SelectItem>
+                  <SelectItem value="all">All methods</SelectItem>
                   <SelectItem value="card">Card</SelectItem>
                   <SelectItem value="bank">Bank Transfer</SelectItem>
                 </SelectContent>
