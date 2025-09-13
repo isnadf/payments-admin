@@ -7,6 +7,7 @@ import { Badge } from "~/components/ui/badge";
 import {
   Card,
   CardAction,
+  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
@@ -26,18 +27,33 @@ interface PaymentStats {
 export function SectionCards() {
   const [paymentStats, setPaymentStats] = useState<PaymentStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPaymentStats = async () => {
       try {
+        setLoading(true);
+        setError(null);
+        
+        // Check if API URL is configured
+        const apiUrl = process.env.NEXT_PUBLIC_PALESTINIAN_FUND_URL;
+        if (!apiUrl) {
+          throw new Error('Payment API URL is not configured');
+        }
+        
         const response = await fetch('/api/admin/stats');
         const data = await response.json();
         
         if (data.success) {
           setPaymentStats(data.data);
+        } else {
+          throw new Error(data.error || 'Failed to fetch payment statistics');
         }
       } catch (error) {
         console.error('Failed to fetch payment stats:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Failed to fetch payment statistics';
+        setError(errorMessage);
+        setPaymentStats(null);
       } finally {
         setLoading(false);
       }
@@ -59,6 +75,26 @@ export function SectionCards() {
             </CardHeader>
           </Card>
         ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="px-4 lg:px-6">
+        <Card className="@container/card">
+          <CardHeader>
+            <CardDescription className="text-destructive">Connection Error</CardDescription>
+            <CardTitle className="text-lg font-semibold">
+              Unable to load payment statistics
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {error}
+            </p>
+          </CardContent>
+        </Card>
       </div>
     );
   }

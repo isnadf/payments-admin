@@ -48,16 +48,6 @@ const data = {
       icon: IconDashboard,
     },
     {
-      title: "Payment Dashboard",
-      url: "/payment-dashboard",
-      icon: IconCreditCard,
-    },
-    {
-      title: "Lifecycle",
-      url: "#",
-      icon: IconListDetails,
-    },
-    {
       title: "Analytics",
       url: "#",
       icon: IconChartBar,

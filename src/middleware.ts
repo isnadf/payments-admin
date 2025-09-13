@@ -16,15 +16,13 @@ export default auth((req) => {
     return NextResponse.redirect(new URL('/auth/signin', nextUrl));
   }
 
-  // If logged in and trying to access sign-in page, redirect to dashboard
+  // If logged in and trying to access sign-in page, redirect to main dashboard
   if (isLoggedIn && nextUrl.pathname === '/auth/signin') {
-    return NextResponse.redirect(new URL('/payment-dashboard', nextUrl));
+    return NextResponse.redirect(new URL('/', nextUrl));
   }
 
-  // If logged in and accessing root, redirect to dashboard
-  if (isLoggedIn && nextUrl.pathname === '/') {
-    return NextResponse.redirect(new URL('/payment-dashboard', nextUrl));
-  }
+  // Allow access to root path for logged-in users (main dashboard)
+  // No redirect needed for root path
 
   return NextResponse.next();
 });

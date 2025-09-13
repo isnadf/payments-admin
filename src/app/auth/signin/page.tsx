@@ -31,7 +31,7 @@ export default function SignInPage() {
       if (result?.error) {
         setError('Invalid username or password');
       } else {
-        router.push('/payment-dashboard');
+        router.push('/');
       }
     } catch (error) {
       setError('An error occurred. Please try again.');
