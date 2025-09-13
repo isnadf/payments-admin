@@ -1,6 +1,6 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { type DefaultSession, type NextAuthConfig } from "next-auth";
-import DiscordProvider from "next-auth/providers/discord";
+import CredentialsProvider from "next-auth/providers/credentials";
 
 import { db } from "~/server/db";
 
@@ -32,25 +32,80 @@ declare module "next-auth" {
  */
 export const authConfig = {
   providers: [
-    DiscordProvider,
-    /**
-     * ...add more providers here.
-     *
-     * Most other providers require a bit more work than the Discord provider. For example, the
-     * GitHub provider requires you to add the `refresh_token_expires_in` field to the Account
-     * model. Refer to the NextAuth.js docs for the provider you want to use. Example:
-     *
-     * @see https://next-auth.js.org/providers/github
-     */
+    CredentialsProvider({
+      name: "credentials",
+      credentials: {
+        username: { label: "Username", type: "text" },
+        password: { label: "Password", type: "password" }
+      },
+      async authorize(credentials) {
+        if (!credentials?.username || !credentials?.password) {
+          return null;
+        }
+
+        // For production, you would check against your database
+        // For now, using environment variables for admin credentials
+        const adminUsername = process.env.ADMIN_USERNAME;
+        const adminPassword = process.env.ADMIN_PASSWORD;
+
+        if (credentials.username === adminUsername && credentials.password === adminPassword) {
+          return {
+            id: "admin",
+            email: `${adminUsername}@admin.local`,
+            name: "Admin",
+          };
+        }
+
+        return null;
+      },
+    }),
   ],
-  adapter: PrismaAdapter(db),
+  // Remove adapter to use JWT strategy for better security control
   callbacks: {
-    session: ({ session, user }) => ({
+    jwt: ({ token, user }) => {
+      if (user) {
+        token.id = user.id;
+        token.name = user.name;
+        token.email = user.email;
+      }
+      return token;
+    },
+    session: ({ session, token }) => ({
       ...session,
       user: {
         ...session.user,
-        id: user.id,
+        id: token.id as string,
+        name: token.name,
+        email: token.email,
       },
     }),
+  },
+  pages: {
+    signIn: "/auth/signin",
+  },
+  session: {
+    strategy: "jwt",
+    // Very short session duration for enhanced security
+    maxAge: 5 * 60, // 5 minutes for testing
+  },
+  jwt: {
+    // Very short JWT expiration for enhanced security
+    maxAge: 5 * 60, // 5 minutes for testing
+  },
+  // Enhanced security settings
+  secret: process.env.AUTH_SECRET,
+  useSecureCookies: process.env.NODE_ENV === "production",
+  cookies: {
+    sessionToken: {
+      name: `next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === "production",
+        // Very short cookie expiration for testing
+        maxAge: 5 * 60, // 5 minutes
+      },
+    },
   },
 } satisfies NextAuthConfig;

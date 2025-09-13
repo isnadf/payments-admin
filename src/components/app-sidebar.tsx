@@ -17,6 +17,8 @@ import {
   IconSearch,
   IconSettings,
   IconUsers,
+  IconCreditCard,
+  IconHeart,
 } from "@tabler/icons-react"
 
 import { NavDocuments } from "~/components/nav-documents"
@@ -42,8 +44,13 @@ const data = {
   navMain: [
     {
       title: "Dashboard",
-      url: "#",
+      url: "/",
       icon: IconDashboard,
+    },
+    {
+      title: "Payment Dashboard",
+      url: "/payment-dashboard",
+      icon: IconCreditCard,
     },
     {
       title: "Lifecycle",
