@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Button } from '~/components/ui/button';
 import { Badge } from '~/components/ui/badge';
@@ -36,7 +36,7 @@ export default function PaymentDashboard() {
   });
 
   // Fetch payments and stats
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -60,11 +60,11 @@ export default function PaymentDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
 
   useEffect(() => {
-    fetchData();
-  }, [filters]);
+    void fetchData();
+  }, [fetchData]);
 
   const getStatusBadge = (status: string) => {
     const variants = {
@@ -91,7 +91,7 @@ export default function PaymentDashboard() {
     );
   };
 
-  const formatCurrency = (amount: number, currency: string = 'TRY') => {
+  const formatCurrency = (amount: number, currency = 'TRY') => {
     return new Intl.NumberFormat('tr-TR', {
       style: 'currency',
       currency: currency
@@ -168,7 +168,7 @@ export default function PaymentDashboard() {
                 {formatCurrency(stats.totalAmount)}
               </div>
               <p className="text-xs text-muted-foreground">
-                {formatCurrency(stats.successfulAmount)} successful
+                {stats.successfulPayments} successful payments
               </p>
             </CardContent>
           </Card>
@@ -294,7 +294,7 @@ export default function PaymentDashboard() {
                     </div>
                   </TableCell>
                   <TableCell className="font-medium">
-                    {formatCurrency(payment.amount, payment.currency)}
+                    {formatCurrency(payment.amount, payment.currency ?? 'TRY')}
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">
