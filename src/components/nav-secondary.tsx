@@ -28,7 +28,7 @@ export function NavSecondary({
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton asChild>
-                <a href={item.url}>
+                <a href={item.url} className="cursor-pointer hover:bg-accent hover:text-accent-foreground">
                   <item.icon />
                   <span>{item.title}</span>
                 </a>
