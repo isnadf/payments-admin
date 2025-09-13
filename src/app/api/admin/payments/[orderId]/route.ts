@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { paymentLogger } from '~/lib/payment-logger';
+import { db } from '~/server/db';
 import { SECURITY_HEADERS, getClientIP, logSecurityEvent, validateOrderId } from '~/lib/security';
 
 export async function GET(
@@ -28,7 +28,10 @@ export async function GET(
       );
     }
 
-    const payment = await paymentLogger.getPaymentByOrderId(orderId);
+    // Get payment directly from Neon database
+    const payment = await db.payments.findUnique({
+      where: { order_id: orderId },
+    });
 
     if (!payment) {
       return NextResponse.json(

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { IconTrendingDown, IconTrendingUp, IconCreditCard, IconHeart } from "@tabler/icons-react";
+import { IconTrendingDown, IconTrendingUp, IconCreditCard, IconX } from "@tabler/icons-react";
 
 import { Badge } from "~/components/ui/badge";
 import {
@@ -15,13 +15,11 @@ import {
 } from "~/components/ui/card";
 
 interface PaymentStats {
-  totalPayments: number;
+  total: number;
+  successful: number;
+  failed: number;
+  cancelled: number;
   totalAmount: number;
-  successfulPayments: number;
-  failedPayments: number;
-  pendingPayments: number;
-  successRate: number;
-  averageAmount: number;
 }
 
 export function SectionCards() {
@@ -30,28 +28,28 @@ export function SectionCards() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchPaymentStats = async () => {
+    const fetchStats = async () => {
       try {
         setLoading(true);
         setError(null);
-        
-        // Check if API URL is configured
-        const apiUrl = process.env.NEXT_PUBLIC_PALESTINIAN_FUND_URL;
-        if (!apiUrl) {
-          throw new Error('Payment API URL is not configured');
-        }
         
         const response = await fetch('/api/admin/stats');
         const data = await response.json();
         
         if (data.success) {
-          setPaymentStats(data.data);
+          setPaymentStats({
+            total: data.data.totalPayments ?? 0,
+            successful: data.data.successfulPayments ?? 0,
+            failed: data.data.failedPayments ?? 0,
+            cancelled: data.data.cancelledPayments ?? 0,
+            totalAmount: data.data.totalAmount ?? 0,
+          });
         } else {
-          throw new Error(data.error || 'Failed to fetch payment statistics');
+          throw new Error(data.error ?? 'Failed to fetch payment statistics');
         }
-      } catch (error) {
-        console.error('Failed to fetch payment stats:', error);
-        const errorMessage = error instanceof Error ? error.message : 'Failed to fetch payment statistics';
+      } catch (err) {
+        console.error('Failed to fetch payment stats:', err);
+        const errorMessage = err instanceof Error ? err.message : 'Failed to fetch payment statistics';
         setError(errorMessage);
         setPaymentStats(null);
       } finally {
@@ -59,7 +57,7 @@ export function SectionCards() {
       }
     };
 
-    fetchPaymentStats();
+    fetchStats();
   }, []);
 
   if (loading) {
@@ -84,7 +82,7 @@ export function SectionCards() {
       <div className="px-4 lg:px-6">
         <Card className="@container/card">
           <CardHeader>
-            <CardDescription className="text-destructive">Connection Error</CardDescription>
+            <CardDescription className="text-destructive">Database Connection Error</CardDescription>
             <CardTitle className="text-lg font-semibold">
               Unable to load payment statistics
             </CardTitle>
@@ -100,14 +98,15 @@ export function SectionCards() {
   }
 
   const stats = paymentStats || {
-    totalPayments: 0,
+    total: 0,
+    successful: 0,
+    failed: 0,
+    cancelled: 0,
     totalAmount: 0,
-    successfulPayments: 0,
-    failedPayments: 0,
-    pendingPayments: 0,
-    successRate: 0,
-    averageAmount: 0,
   };
+
+  const successRate = stats.total > 0 ? (stats.successful / stats.total) * 100 : 0;
+  const averageAmount = stats.successful > 0 ? Number(stats.totalAmount) / stats.successful : 0;
 
   return (
     <div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
@@ -115,12 +114,12 @@ export function SectionCards() {
         <CardHeader>
           <CardDescription>Total Donations</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            ${stats.totalAmount.toFixed(2)}
+            ${Number(stats.totalAmount).toFixed(2)}
           </CardTitle>
           <CardAction>
             <Badge variant="outline">
               <IconTrendingUp />
-              {stats.successRate.toFixed(1)}%
+              {successRate.toFixed(1)}%
             </Badge>
           </CardAction>
         </CardHeader>
@@ -129,7 +128,7 @@ export function SectionCards() {
             Success rate <IconTrendingUp className="size-4" />
           </div>
           <div className="text-muted-foreground">
-            From {stats.totalPayments} total payments
+            From {stats.total} total payments
           </div>
         </CardFooter>
       </Card>
@@ -138,7 +137,7 @@ export function SectionCards() {
         <CardHeader>
           <CardDescription>Successful Payments</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {stats.successfulPayments}
+            {stats.successful}
           </CardTitle>
           <CardAction>
             <Badge variant="outline">
@@ -152,30 +151,30 @@ export function SectionCards() {
             Completed donations <IconCreditCard className="size-4" />
           </div>
           <div className="text-muted-foreground">
-            Average: ${stats.averageAmount.toFixed(2)}
+            Average: ${averageAmount.toFixed(2)}
           </div>
         </CardFooter>
       </Card>
 
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Pending Payments</CardDescription>
+          <CardDescription>Cancelled Payments</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {stats.pendingPayments}
+            {stats.cancelled}
           </CardTitle>
           <CardAction>
             <Badge variant="outline">
-              <IconHeart />
-              Processing
+              <IconX />
+              Cancelled
             </Badge>
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Awaiting completion <IconHeart className="size-4" />
+            Cancelled transactions <IconX className="size-4" />
           </div>
           <div className="text-muted-foreground">
-            Payments in progress
+            Payments that were cancelled
           </div>
         </CardFooter>
       </Card>
@@ -184,18 +183,18 @@ export function SectionCards() {
         <CardHeader>
           <CardDescription>Failed Payments</CardDescription>
           <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            {stats.failedPayments}
+            {stats.failed}
           </CardTitle>
           <CardAction>
             <Badge variant="outline">
               <IconTrendingDown />
-              {stats.failedPayments > 0 ? 'Needs attention' : 'All good'}
+              {stats.failed > 0 ? 'Needs attention' : 'All good'}
             </Badge>
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            {stats.failedPayments > 0 ? 'Requires review' : 'No issues'} <IconTrendingDown className="size-4" />
+            {stats.failed > 0 ? 'Requires review' : 'No issues'} <IconTrendingDown className="size-4" />
           </div>
           <div className="text-muted-foreground">
             Payment processing errors

@@ -31,28 +31,33 @@ import {
   ToggleGroupItem,
 } from "~/components/ui/toggle-group"
 
-export const description = "An interactive area chart showing payment trends"
+export const description = "An interactive area chart showing payment status trends with real data"
 
 interface PaymentTrendData {
   date: string;
   successful: number;
   failed: number;
+  cancelled: number;
 }
 
 const chartConfig = {
   successful: {
     label: "Successful Payments",
-    color: "hsl(var(--chart-1))",
+    color: "hsl(120, 60%, 50%)", // Green for success
   },
   failed: {
     label: "Failed Payments", 
-    color: "hsl(var(--chart-2))",
+    color: "hsl(0, 70%, 50%)", // Red for failure
+  },
+  cancelled: {
+    label: "Cancelled Payments",
+    color: "hsl(60, 70%, 50%)", // Yellow for cancelled
   },
 } satisfies ChartConfig
 
 export function ChartAreaInteractive() {
   const isMobile = useIsMobile()
-  const [timeRange, setTimeRange] = React.useState("90d")
+  const [timeRange, setTimeRange] = React.useState("1d")
   const [chartData, setChartData] = React.useState<PaymentTrendData[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -69,16 +74,25 @@ export function ChartAreaInteractive() {
         setLoading(true)
         setError(null)
         
-        // Check if API URL is configured
-        const apiUrl = process.env.NEXT_PUBLIC_PALESTINIAN_FUND_URL;
-        if (!apiUrl) {
-          throw new Error('Payment API URL is not configured');
+        // Convert time range to days
+        let days = 90;
+        if (timeRange === "30d") {
+          days = 30;
+        } else if (timeRange === "7d") {
+          days = 7;
+        } else if (timeRange === "1d") {
+          days = 1;
         }
         
         // Fetch real payment trends from API
-        // For now, we'll show empty data until API endpoint is available
-        // TODO: Replace with actual API call when trends endpoint is ready
-        setChartData([])
+        const response = await fetch(`/api/admin/trends?days=${days}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          setChartData(data.data);
+        } else {
+          throw new Error(data.error ?? 'Failed to fetch payment trends');
+        }
       } catch (error) {
         console.error('Failed to fetch payment trends:', error)
         const errorMessage = error instanceof Error ? error.message : 'Failed to fetch payment trends';
@@ -92,19 +106,8 @@ export function ChartAreaInteractive() {
     void fetchPaymentTrends()
   }, [timeRange])
 
-  const filteredData = chartData.filter((item) => {
-    const date = new Date(item.date)
-    const referenceDate = new Date()
-    let daysToSubtract = 90
-    if (timeRange === "30d") {
-      daysToSubtract = 30
-    } else if (timeRange === "7d") {
-      daysToSubtract = 7
-    }
-    const startDate = new Date(referenceDate)
-    startDate.setDate(startDate.getDate() - daysToSubtract)
-    return date >= startDate
-  })
+  // Data is already filtered by the API based on timeRange
+  const filteredData = chartData
 
   if (loading) {
     return (
@@ -148,7 +151,7 @@ export function ChartAreaInteractive() {
           <CardTitle>Payment Trends</CardTitle>
           <CardDescription>
             <span className="hidden @[540px]/card:block">
-              Payment success and failure trends over time
+              Payment success, failure, and cancellation trends over time. Use "Full Day" to see today's hourly details (00:00-23:59).
             </span>
             <span className="@[540px]/card:hidden">Payment trends</span>
           </CardDescription>
@@ -173,9 +176,9 @@ export function ChartAreaInteractive() {
         <CardTitle>Payment Trends</CardTitle>
         <CardDescription>
           <span className="hidden @[540px]/card:block">
-            Payment success and failure trends over time
+            Payment status trends over time. Green = Successful, Red = Failed, Yellow = Cancelled. Use "Full Day" to see today's hourly details (00:00-23:59).
           </span>
-          <span className="@[540px]/card:hidden">Payment trends</span>
+          <span className="@[540px]/card:hidden">Payment status trends</span>
         </CardDescription>
         <CardAction>
           <ToggleGroup
@@ -188,6 +191,7 @@ export function ChartAreaInteractive() {
             <ToggleGroupItem value="90d">Last 3 months</ToggleGroupItem>
             <ToggleGroupItem value="30d">Last 30 days</ToggleGroupItem>
             <ToggleGroupItem value="7d">Last 7 days</ToggleGroupItem>
+            <ToggleGroupItem value="1d">Full Day</ToggleGroupItem>
           </ToggleGroup>
           <Select value={timeRange} onValueChange={setTimeRange}>
             <SelectTrigger
@@ -207,6 +211,9 @@ export function ChartAreaInteractive() {
               <SelectItem value="7d" className="rounded-lg">
                 Last 7 days
               </SelectItem>
+              <SelectItem value="1d" className="rounded-lg">
+                Full Day
+              </SelectItem>
             </SelectContent>
           </Select>
         </CardAction>
@@ -214,32 +221,47 @@ export function ChartAreaInteractive() {
       <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
         <ChartContainer
           config={chartConfig}
-          className="aspect-auto h-[250px] w-full"
+          className="aspect-auto h-[250px] w-full [&_*]:!border-none [&_*]:!outline-none [&_*]:!ring-0 [&_*]:!shadow-none"
         >
-          <AreaChart data={filteredData}>
+          <AreaChart 
+            data={filteredData}
+            margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+          >
             <defs>
               <linearGradient id="fillSuccessful" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
-                  stopColor="var(--color-successful)"
-                  stopOpacity={1.0}
+                  stopColor="hsl(120, 60%, 50%)"
+                  stopOpacity={0.6}
                 />
                 <stop
                   offset="95%"
-                  stopColor="var(--color-successful)"
-                  stopOpacity={0.1}
+                  stopColor="hsl(120, 60%, 50%)"
+                  stopOpacity={0.05}
                 />
               </linearGradient>
               <linearGradient id="fillFailed" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
-                  stopColor="var(--color-failed)"
-                  stopOpacity={0.8}
+                  stopColor="hsl(0, 70%, 50%)"
+                  stopOpacity={0.6}
                 />
                 <stop
                   offset="95%"
-                  stopColor="var(--color-failed)"
-                  stopOpacity={0.1}
+                  stopColor="hsl(0, 70%, 50%)"
+                  stopOpacity={0.05}
+                />
+              </linearGradient>
+              <linearGradient id="fillCancelled" x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="5%"
+                  stopColor="hsl(60, 70%, 50%)"
+                  stopOpacity={0.6}
+                />
+                <stop
+                  offset="95%"
+                  stopColor="hsl(60, 70%, 50%)"
+                  stopOpacity={0.05}
                 />
               </linearGradient>
             </defs>
@@ -249,13 +271,28 @@ export function ChartAreaInteractive() {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              minTickGap={32}
+              minTickGap={timeRange === "1d" ? 20 : 32}
               tickFormatter={(value: string) => {
-                const date = new Date(value)
-                return date.toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })
+                try {
+                  const date = new Date(value)
+                  if (timeRange === "1d") {
+                    // For hourly view, show hour format
+                    return date.toLocaleTimeString("en-US", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
+                    })
+                  } else {
+                    // For daily view, show date format
+                    return date.toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    })
+                  }
+                } catch (error) {
+                  console.error('Error formatting date:', value, error)
+                  return value
+                }
               }}
             />
             <ChartTooltip
@@ -264,31 +301,122 @@ export function ChartAreaInteractive() {
               content={
                 <ChartTooltipContent
                   labelFormatter={(value: string) => {
-                    return new Date(value).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    })
+                    const date = new Date(value)
+                    if (timeRange === "1d") {
+                      // For hourly view, show full date and time
+                      return date.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      }) + " " + date.toLocaleTimeString("en-US", {
+                        hour: "numeric",
+                        minute: "2-digit",
+                        hour12: true,
+                      })
+                    } else {
+                      // For daily view, show date format
+                      return date.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    }
                   }}
                   indicator="dot"
+                  className="[&>*]:!border-none [&>*]:!bg-white [&>*]:!shadow-lg [&>*]:!rounded-lg [&>*]:!p-3 [&>*]:!backdrop-blur-sm"
+                  formatter={(value, name) => {
+                    const colorMap = {
+                      successful: { 
+                        color: "hsl(120, 60%, 50%)", 
+                        label: "Successful Payments",
+                        bgColor: "hsl(120, 60%, 50%)"
+                      },
+                      failed: { 
+                        color: "hsl(0, 70%, 50%)", 
+                        label: "Failed Payments",
+                        bgColor: "hsl(0, 70%, 50%)"
+                      },
+                      cancelled: { 
+                        color: "hsl(60, 70%, 50%)", 
+                        label: "Cancelled Payments",
+                        bgColor: "hsl(60, 70%, 50%)"
+                      }
+                    };
+                    const config = colorMap[name as keyof typeof colorMap];
+                    if (value && value > 0) {
+                      return [
+                        <div key={name} className="flex items-center gap-3 py-1">
+                          <div 
+                            className="w-4 h-4 rounded-full border-2 border-white shadow-sm" 
+                            style={{ backgroundColor: config.bgColor }}
+                          />
+                          <span className="font-semibold text-sm" style={{ color: config.color }}>
+                            {config.label}: <span className="font-bold">{value}</span>
+                          </span>
+                        </div>,
+                        ""
+                      ];
+                    }
+                    return null;
+                  }}
                 />
               }
             />
             <Area
-              dataKey="failed"
-              type="natural"
-              fill="url(#fillFailed)"
-              stroke="var(--color-failed)"
+              dataKey="successful"
+              type="monotone"
+              fill="url(#fillSuccessful)"
               stackId="a"
+              stroke="hsl(120, 60%, 50%)"
+              strokeWidth={1}
+              dot={timeRange === "1d" ? false : { r: 2 }}
+              activeDot={{ r: 6 }}
             />
             <Area
-              dataKey="successful"
-              type="natural"
-              fill="url(#fillSuccessful)"
-              stroke="var(--color-successful)"
+              dataKey="cancelled"
+              type="monotone"
+              fill="url(#fillCancelled)"
               stackId="a"
+              stroke="hsl(60, 70%, 50%)"
+              strokeWidth={1}
+              dot={timeRange === "1d" ? false : { r: 2 }}
+              activeDot={{ r: 6 }}
+            />
+            <Area
+              dataKey="failed"
+              type="monotone"
+              fill="url(#fillFailed)"
+              stackId="a"
+              stroke="hsl(0, 70%, 50%)"
+              strokeWidth={1}
+              dot={timeRange === "1d" ? false : { r: 2 }}
+              activeDot={{ r: 6 }}
             />
           </AreaChart>
         </ChartContainer>
+        
+        {/* Color Legend */}
+        <div className="flex flex-wrap justify-center gap-4 mt-4 px-2">
+          <div className="flex items-center gap-2">
+            <div 
+              className="w-3 h-3 rounded-full border border-gray-200" 
+              style={{ backgroundColor: "hsl(120, 60%, 50%)" }}
+            />
+            <span className="text-xs font-medium text-gray-600">Successful</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div 
+              className="w-3 h-3 rounded-full border border-gray-200" 
+              style={{ backgroundColor: "hsl(60, 70%, 50%)" }}
+            />
+            <span className="text-xs font-medium text-gray-600">Cancelled</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div 
+              className="w-3 h-3 rounded-full border border-gray-200" 
+              style={{ backgroundColor: "hsl(0, 70%, 50%)" }}
+            />
+            <span className="text-xs font-medium text-gray-600">Failed</span>
+          </div>
+        </div>
       </CardContent>
     </Card>
   )

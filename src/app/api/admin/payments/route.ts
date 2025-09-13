@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { paymentLogger } from '~/lib/payment-logger';
+import { db } from '~/server/db';
 import { SECURITY_HEADERS, getClientIP, logSecurityEvent } from '~/lib/security';
 
 export async function GET(request: NextRequest) {
@@ -29,15 +29,47 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Get payments with filters
-    const result = await paymentLogger.getPayments({
-      page,
-      limit,
-      status,
-      paymentMethod,
-      startDate,
-      endDate,
-    });
+    // Build where clause for filters
+    const where: any = {};
+    
+    if (status) {
+      where.status = status;
+    }
+    
+    if (paymentMethod) {
+      where.payment_method = paymentMethod;
+    }
+    
+    if (startDate || endDate) {
+      where.created_at = {};
+      if (startDate) {
+        where.created_at.gte = new Date(startDate);
+      }
+      if (endDate) {
+        where.created_at.lte = new Date(endDate);
+      }
+    }
+
+    // Get payments with filters from Neon database
+    const [payments, totalCount] = await Promise.all([
+      db.payments.findMany({
+        where,
+        orderBy: { created_at: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      db.payments.count({ where }),
+    ]);
+
+    const result = {
+      payments,
+      pagination: {
+        page,
+        limit,
+        total: totalCount,
+        totalPages: Math.ceil(totalCount / limit),
+      },
+    };
 
     return NextResponse.json({
       success: true,
