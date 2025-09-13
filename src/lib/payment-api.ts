@@ -1,3 +1,21 @@
+// Helper function to create timeout signal
+function createTimeoutSignal(timeoutMs: number): AbortSignal | undefined {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    
+    // Clean up timeout when signal is aborted
+    controller.signal.addEventListener('abort', () => {
+      clearTimeout(timeoutId);
+    });
+    
+    return controller.signal;
+  } catch (error) {
+    console.warn('AbortController not supported, continuing without timeout:', error);
+    return undefined;
+  }
+}
+
 // Fetch payments with pagination and filters
 export async function fetchPayments(options: {
   page?: number;
@@ -19,6 +37,12 @@ export async function fetchPayments(options: {
   try {
     // Fetch from Palestinian Student Fund API (Production)
     const palestinianFundUrl = process.env.NEXT_PUBLIC_PALESTINIAN_FUND_URL ?? 'https://isnadf.org';
+    
+    // Validate URL
+    if (!palestinianFundUrl?.startsWith('http')) {
+      throw new Error('Invalid API URL configuration');
+    }
+    
     console.log('Fetching payments from:', `${palestinianFundUrl}/api/admin/payments?${params}`);
     
     const response = await fetch(`${palestinianFundUrl}/api/admin/payments?${params}`, {
@@ -28,7 +52,7 @@ export async function fetchPayments(options: {
         'Accept': 'application/json',
       },
       // Add timeout for production
-      signal: AbortSignal.timeout(15000), // 15 seconds timeout for production
+      signal: createTimeoutSignal(15000), // 15 seconds timeout for production
     });
 
     if (!response.ok) {
@@ -67,6 +91,12 @@ export async function fetchPaymentStats(): Promise<StatsResponse> {
   try {
     // Fetch from Palestinian Student Fund API (Production)
     const palestinianFundUrl = process.env.NEXT_PUBLIC_PALESTINIAN_FUND_URL ?? 'https://isnadf.org';
+    
+    // Validate URL
+    if (!palestinianFundUrl?.startsWith('http')) {
+      throw new Error('Invalid API URL configuration');
+    }
+    
     console.log('Fetching stats from:', `${palestinianFundUrl}/api/admin/stats`);
     
     const response = await fetch(`${palestinianFundUrl}/api/admin/stats`, {
@@ -76,7 +106,7 @@ export async function fetchPaymentStats(): Promise<StatsResponse> {
         'Accept': 'application/json',
       },
       // Add timeout for production
-      signal: AbortSignal.timeout(15000), // 15 seconds timeout for production
+      signal: createTimeoutSignal(15000), // 15 seconds timeout for production
     });
 
     if (!response.ok) {
@@ -119,6 +149,12 @@ export async function fetchPayment(orderId: string): Promise<PaymentRecord> {
   try {
     // Fetch from Palestinian Student Fund API (Production)
     const palestinianFundUrl = process.env.NEXT_PUBLIC_PALESTINIAN_FUND_URL ?? 'https://isnadf.org';
+    
+    // Validate URL
+    if (!palestinianFundUrl?.startsWith('http')) {
+      throw new Error('Invalid API URL configuration');
+    }
+    
     console.log('Fetching payment from:', `${palestinianFundUrl}/api/admin/payments/${encodeURIComponent(orderId)}`);
     
     const response = await fetch(`${palestinianFundUrl}/api/admin/payments/${encodeURIComponent(orderId)}`, {
@@ -128,7 +164,7 @@ export async function fetchPayment(orderId: string): Promise<PaymentRecord> {
         'Accept': 'application/json',
       },
       // Add timeout for production
-      signal: AbortSignal.timeout(15000), // 15 seconds timeout for production
+      signal: createTimeoutSignal(15000), // 15 seconds timeout for production
     });
 
     if (!response.ok) {

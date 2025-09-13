@@ -41,6 +41,11 @@ export default function PaymentDashboard() {
       setLoading(true);
       setError(null);
       
+      // Validate environment
+      if (typeof window !== 'undefined' && !process.env.NEXT_PUBLIC_PALESTINIAN_FUND_URL) {
+        console.warn('NEXT_PUBLIC_PALESTINIAN_FUND_URL not set, using default');
+      }
+      
       // Fetch payments and stats in parallel for better performance
       const [paymentsData, statsData] = await Promise.all([
         fetchPayments({
@@ -84,7 +89,7 @@ export default function PaymentDashboard() {
     const normalizedStatus = status.toLowerCase() as keyof typeof variants;
 
     return (
-      <Badge variant={variants[normalizedStatus] || 'outline'}>
+      <Badge variant={variants[normalizedStatus] ?? 'outline'}>
         {icons[normalizedStatus]}
         <span className="ml-1">{status.toUpperCase()}</span>
       </Badge>
@@ -284,7 +289,7 @@ export default function PaymentDashboard() {
                   <TableCell>
                     <div>
                       <div className="font-medium">
-                        {payment.customerInfo?.name || 'Anonymous'}
+                        {payment.customerInfo?.name ?? 'Anonymous'}
                       </div>
                       {payment.customerInfo?.email && (
                         <div className="text-sm text-muted-foreground">
